@@ -1,0 +1,48 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Tooling / OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+*.orig
+*.rej
+*.tmp
+
+# Local data: databases, vector storage, uploaded documents
+pgdata/
+qdrant_storage/
+*.sqlite
+*.sqlite3
+*.db
+
+# Local agent / chat artefacts (not part of the project)
+.freebuff/
+.cloud-attachments/

@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+ * InsightFlow AI design tokens.
+ * Warm ivory / beige canvas, taupe structure, bronze accents.
+ * Deliberately no black, navy, purple or bright green as interface colours.
+ */
+@theme {
+  --color-canvas: #faf6ee;
+  --color-surface: #fffdf8;
+
+  --color-ivory-50: #fdfbf6;
+  --color-ivory-100: #f8f2e7;
+  --color-beige-100: #f3ebdd;
+  --color-beige-200: #e9dcc9;
+  --color-beige-300: #dfd0b9;
+
+  --color-taupe-200: #d9cbb9;
+  --color-taupe-300: #c2b09b;
+  --color-taupe-400: #a6927c;
+  --color-taupe-500: #8a7663;
+  --color-taupe-600: #6f5d4c;
+
+  --color-ink-700: #3a322c;
+  --color-ink-800: #2e2723;
+  --color-ink-900: #241e1a;
+
+  --color-bronze-100: #f6e7d6;
+  --color-bronze-200: #ecd2b4;
+  --color-bronze-300: #d9ab7c;
+  --color-bronze-400: #c58e55;
+  --color-bronze-500: #ac7440;
+  --color-bronze-600: #8f5c30;
+
+  --color-sage-100: #e8ede2;
+  --color-sage-500: #6f7f5f;
+  --color-terracotta-100: #f4e3db;
+  --color-terracotta-500: #a2543f;
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+
+  --radius-card: 0.875rem;
+  --shadow-panel: 0 1px 2px rgba(58, 50, 44, 0.04), 0 10px 30px -18px rgba(58, 50, 44, 0.25);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink-800;
+  }
+
+  ::selection {
+    background-color: var(--color-bronze-200);
+    color: var(--color-ink-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-bronze-500);
+    outline-offset: 2px;
+  }
+}

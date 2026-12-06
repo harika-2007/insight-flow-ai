@@ -1,0 +1,3 @@
+# Alembic migrations live in this directory.
+# The first revision is created with:
+#   uv run alembic revision --autogenerate -m "initial schema"
