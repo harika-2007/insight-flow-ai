@@ -19,6 +19,114 @@ observable services and explicit safety boundaries.
 > ever simulated: without a provider credential the endpoints answer
 > `503 llm_not_configured`.
 
+## Visual preview
+
+Every image below is captured from the running application against the seeded
+NovaMart dataset. No mock-ups, no stock imagery, no invented numbers.
+
+### Overview dashboard
+
+![InsightFlow AI overview dashboard: total revenue $139,575.50, 164 paid orders, $851.07 average order value, 50 customers, a monthly revenue line chart, a customer segment donut, top products and revenue by category bar charts, support ticket distribution and the six most recent orders](docs/screenshots/dashboard.png)
+
+Revenue is read from `orders.total_amount` for `paid`, `shipped` and `delivered`
+orders only: $139,575.50 across 164 paid orders, $851.07 on average, from 200
+orders placed by 50 customers.
+
+### SQL Intelligence
+
+![SQL Intelligence page: the question "Which cities generate the most revenue?", the agent's business answer naming Chicago at 26,663.00 USD, execution 55 ms, 12 rows, validation valid, the generated SELECT over customers and orders, the 12-row result table, a revenue-by-city bar chart and the six-step processing trace](docs/screenshots/sql-intelligence.png)
+
+The agent wrote a single `SELECT` over `customers` and `orders`, SQLGlot marked
+it valid, it ran on the read-only connection in 55 ms and returned 12 rows.
+
+### Knowledge Intelligence
+
+![Knowledge Intelligence page: three indexed documents (nova-support.docx, nova-shipping.txt, nova-handbook.pdf), the answer "The warranty period for hardware is 24 months from the date of delivery", and a citation to nova-handbook.pdf page 2 with 0.83 similarity](docs/screenshots/knowledge-intelligence.png)
+
+The answer is written only from retrieved excerpts. The citation — document,
+page and verbatim quote — is rebuilt from the stored chunk, never from the
+model's reply.
+
+### System architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React + TypeScript SPA<br/>Vite · Tailwind · Recharts"]
+  end
+
+  subgraph Backend["FastAPI backend"]
+    API["/api/v1 routes<br/>one error envelope"]
+    ANALYTICS["Analytics service<br/>revenue definition · pagination"]
+    AGENT["LangGraph SQL agent<br/>6 fixed nodes"]
+    GUARD["SQLGlot read-only guard<br/>single SELECT · approved tables"]
+    KNOW["Knowledge service<br/>validate → extract → chunk → index"]
+    RETRIEVE["Retrieval + grounding<br/>citation rebuilt from chunk"]
+  end
+
+  subgraph Provider["Model provider"]
+    GEMINI["Gemini API<br/>chat model · gemini-embedding-001"]
+  end
+
+  subgraph Storage["Storage"]
+    POSTGRES[("PostgreSQL 16<br/>NovaMart data · documents<br/>SQL + question history")]
+    QDRANT[("Qdrant<br/>chunk vectors + payload")]
+  end
+
+  UI -->|"REST · /api/v1"| API
+  API --> ANALYTICS --> POSTGRES
+  API --> AGENT --> GEMINI
+  AGENT --> GUARD -->|"validated SELECT"| POSTGRES
+  API --> KNOW --> GEMINI
+  KNOW --> QDRANT
+  API --> RETRIEVE --> GEMINI
+  RETRIEVE --> QDRANT
+```
+
+The frontend never talks to a database, the vector store or the model provider
+directly: every call goes through the versioned API, and every provider
+credential stays server-side.
+
+### AI workflows
+
+Two explicit pipelines, no free-roaming agent loop. The SQL agent is a fixed
+LangGraph state machine:
+
+```mermaid
+flowchart TD
+  Q["Business question"] --> C["1 · Classify intent"]
+  C -->|"not answerable from data"| REFUSE["Refuse with a reason"]
+  C --> S["2 · Retrieve schema<br/>approved tables only"]
+  S --> G["3 · Generate SQL<br/>one SELECT"]
+  G --> V{"4 · Validate with SQLGlot"}
+  V -->|"rejected"| REPAIR["One repair attempt"]
+  REPAIR --> V
+  V -->|"still invalid"| BLOCK["Blocked · statement never executed"]
+  V -->|"valid"| E["5 · Execute read-only<br/>SELECT-only role · 5 s timeout"]
+  E --> SUM["6 · Summarise rows"]
+  SUM --> HISTORY[("Query history")]
+```
+
+Ingestion and retrieval are separate paths that meet at the vector store:
+
+```mermaid
+flowchart TD
+  FILE["PDF · DOCX · TXT upload"] --> VALIDATE["Validate<br/>extension · magic bytes · 10 MiB while reading"]
+  VALIDATE --> EXTRACT["Extract text per page"]
+  EXTRACT --> CLEAN["Clean and normalise"]
+  CLEAN --> CHUNK["Chunk 900/150<br/>never across a page boundary"]
+  CHUNK --> EMBED["Embed chunks"]
+  EMBED --> STORE[("Qdrant collection<br/>vector + document, page, text")]
+
+  ASK["Question"] --> QEMBED["Embed question"]
+  QEMBED --> SEARCH["Search top 5<br/>min similarity 0.30"]
+  STORE -.-> SEARCH
+  SEARCH -->|"nothing above threshold"| INSUFFICIENT["insufficient_sources<br/>model is not called"]
+  SEARCH -->|"excerpts"| GENERATE["Generate from excerpts only"]
+  GENERATE --> CITE["Map citation numbers back to chunks"]
+  CITE --> ANSWER["Answer + document, page, quote"]
+```
+
 ## Milestones
 
 | # | Milestone | State |
@@ -27,24 +135,6 @@ observable services and explicit safety boundaries.
 | 2 | SQL Intelligence: LangGraph workflow, SQLGlot guard, read-only execution, query history, SQL console | ✅ implemented |
 | 3 | Knowledge Intelligence: PDF/DOCX/TXT ingestion, chunking, embeddings, Qdrant retrieval, grounded answers with page-level citations | ✅ implemented |
 | 4 | Conversation memory, cross-agent routing, human-approved actions | ⏳ planned — see [`docs/roadmap.md`](docs/roadmap.md) |
-
-## Screenshots
-
-The images themselves are not committed yet. These are the placeholders the
-[`docs/screenshots`](docs/screenshots/README.md) folder expects; add the files
-and the commented Markdown below starts rendering.
-
-| File | View |
-| --- | --- |
-| `docs/screenshots/dashboard.png` | Overview: KPI tiles, revenue trend, top products, segments, recent orders |
-| `docs/screenshots/sql-intelligence.png` | SQL Intelligence: question, validated SQL, results table, guardrails panel |
-| `docs/screenshots/knowledge-intelligence.png` | Knowledge Intelligence: document list, grounded answer, citations with pages |
-
-<!-- Once the files exist, replace this block with live images.
-![Dashboard](docs/screenshots/dashboard.png)
-![SQL Intelligence](docs/screenshots/sql-intelligence.png)
-![Knowledge Intelligence](docs/screenshots/knowledge-intelligence.png)
--->
 
 ## Stack
 
